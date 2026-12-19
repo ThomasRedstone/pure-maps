@@ -44,6 +44,13 @@ Pure Maps supports positional argument (one) that could either specify
 `geo:latitude,longitude` URI or a search string that will be searched
 by geocoder.
 
+To ask for a route instead of only showing the point, add
+`navigate=true` to the URI, as in
+`geo:59.437,24.745?q=Old%20Town&navigate=true`. Pure Maps then finds a
+route from the current position, as the DBus `Navigate` method does.
+Builds configured with `-DGEO_URI_NAVIGATE=ON` route to every
+`geo:latitude,longitude` URI unless it carries `navigate=false`.
+
 If Pure Maps instance is running already, it will be contacted via
 DBus and the request will be forwarded.
 
