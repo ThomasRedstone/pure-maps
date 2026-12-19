@@ -1,5 +1,7 @@
 #include "navigatordbusadapter.h"
 
+#include "commander.h"
+
 #include <QDBusMetaType>
 #include <QGeoCoordinate>
 
@@ -13,6 +15,8 @@ NavigatorDBusAdapter::NavigatorDBusAdapter(Navigator *navigator):
   update();
 
   connect(m, &Navigator::routeChanged, this, &NavigatorDBusAdapter::update);
+  connect(Commander::instance(), &Commander::routeReady, this, &NavigatorDBusAdapter::RouteReady);
+  connect(Commander::instance(), &Commander::routeFailed, this, &NavigatorDBusAdapter::RouteFailed);
 }
 
 QList<QList<double>> NavigatorDBusAdapter::route() const
@@ -58,4 +62,9 @@ void NavigatorDBusAdapter::Stop()
   if (!m_hasRoute || !running())
     return;
   m->setRunning(false);
+}
+
+void NavigatorDBusAdapter::Navigate(QString title, double latitude, double longitude, bool start)
+{
+  emit Commander::instance()->navigate(title, latitude, longitude, start);
 }

@@ -23,6 +23,16 @@ public:
 signals:
   void search(QString searchString);
   void showPoi(QString title, double latitude, double longitude);
+  // Route to the given destination; start navigation once routed if start is set.
+  // The outcome comes back through reportRoute.
+  void navigate(QString title, double latitude, double longitude, bool start);
+
+  void routeReady();
+  void routeFailed(QString reason);
+
+public:
+  // Called from QML with the outcome of a navigate request.
+  Q_INVOKABLE void reportRoute(bool success, QString reason);
 
 public:
   static Commander* instance();

@@ -62,7 +62,7 @@ public slots:
   void Clear();
   bool Start();
   void Stop();
-
+  void Navigate(QString title, double latitude, double longitude, bool start);
 
 signals:
   void alongRouteChanged();
@@ -85,6 +85,10 @@ signals:
   void streetChanged();
   void totalDistChanged();
   void totalTimeChanged();
+
+  // Outcome of a Navigate call
+  void RouteReady();
+  void RouteFailed(QString reason);
 
 protected:
   void update();
