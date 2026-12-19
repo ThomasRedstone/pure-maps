@@ -44,6 +44,13 @@ Pure Maps supports positional argument (one) that could either specify
 `geo:latitude,longitude` URI or a search string that will be searched
 by geocoder.
 
+To ask for a route instead of only showing the point, add
+`navigate=true` to the URI, as in
+`geo:59.437,24.745?q=Old%20Town&navigate=true`. Pure Maps then finds a
+route from the current position, as the DBus `Navigate` method does.
+Builds configured with `-DGEO_URI_NAVIGATE=ON` route to every
+`geo:latitude,longitude` URI unless it carries `navigate=false`.
+
 If Pure Maps instance is running already, it will be contacted via
 DBus and the request will be forwarded.
 
@@ -88,10 +95,26 @@ Methods:
 
 * `Stop()` - stop navigation if running.
 
+* `Navigate(String title, Double latitude, Double longitude, Boolean
+  start)` - replace the current route with one from the current
+  position to the given destination. If `start` is `true`,
+  navigation starts as soon as the route is found. The outcome is
+  reported by the `RouteReady` or `RouteFailed` signal.
+
+Signals:
+
+* `RouteReady()` - the route requested by `Navigate` was found.
+
+* `RouteFailed(String reason)` - the route requested by `Navigate`
+  could not be found, for example because the current position is not
+  known or the router returned an error.
+
 Properties and signals:
 
 Each property has a corresponding `...Changed` signal to indicate when
-the value of the property has changed.
+the value of the property has changed. The standard
+`org.freedesktop.DBus.Properties.PropertiesChanged` signal is emitted
+too, carrying the new values.
 
 * `destDist`, `destEta`, `destTime` - human readable strings with the
   remaining distance, time, and estimated time of arrival

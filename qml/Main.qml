@@ -130,6 +130,19 @@ ApplicationWindowPL {
             map.setCenter(longitude, latitude);
             app.activate();
         }
+
+        onNavigate: {
+            app.navigator.clearRoute();
+            app.navigator.findRoute([{"text": title || "",
+                                      "x": longitude, "y": latitude,
+                                      "destination": true, "final": true}],
+                                    {"save": true, "fitToView": true,
+                                     "onResult": function (success, reason) {
+                                         if (success && start) app.navigator.running = true;
+                                         Commander.reportRoute(success, reason);
+                                     }});
+            app.activate();
+        }
     }
 
     Component.onDestruction: {

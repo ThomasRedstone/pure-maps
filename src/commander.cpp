@@ -16,6 +16,12 @@ Commander::Commander()
 
 }
 
+void Commander::reportRoute(bool success, QString reason)
+{
+  if (success) emit routeReady();
+  else emit routeFailed(reason);
+}
+
 Commander* Commander::instance()
 {
   if (!s_instance) s_instance = new Commander();

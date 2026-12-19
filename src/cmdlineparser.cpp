@@ -13,6 +13,39 @@
 
 CmdLineParser *CmdLineParser::s_instance = nullptr;
 
+// Routing on request: geo:lat,lon?navigate=true (with an optional q=label)
+// finds a route to the point instead of only showing it. Builds with
+// GEO_URI_NAVIGATE do this for every geo: coordinate URI unless it says
+// navigate=false. Returns false, leaving the URI to the usual handling,
+// when no route is asked for.
+static bool navigateToGeoUri(const QString &location)
+{
+  static const QRegularExpression re("^ *geo:(-?[\\d.]+),(-?[\\d.]+)(?:;[^?]*)?(?:\\?(.*))? *$");
+  const QRegularExpressionMatch match = re.match(location);
+  if (!match.hasMatch()) return false;
+
+  QString rawQuery = match.captured(3);
+  rawQuery.replace('+', ' '); // form encoding: a literal + arrives as %2B
+  const QUrlQuery query(rawQuery);
+  const QString navigate = query.queryItemValue("navigate").toLower();
+  bool wanted = (navigate == "true" || navigate == "1");
+#ifdef GEO_URI_NAVIGATE
+  wanted = wanted || navigate.isEmpty();
+#endif
+  if (!wanted) return false;
+
+  bool latOk = false, lonOk = false;
+  const double lat = match.captured(1).toDouble(&latOk);
+  const double lon = match.captured(2).toDouble(&lonOk);
+  if (!latOk || !lonOk) return false;
+  const QString label = query.queryItemValue("q", QUrl::FullyDecoded);
+  // geo:0,0?q=... is the Android form of a search, not a destination
+  if (lat == 0 && lon == 0 && !label.isEmpty()) return false;
+
+  Commander::instance()->navigate(label, lat, lon, false);
+  return true;
+}
+
 CmdLineParser::CmdLineParser(QObject *parent) : QObject(parent)
 {
   m_parser.setApplicationDescription("Pure Maps");
@@ -63,6 +96,7 @@ void CmdLineParser::process()
     {
       // either geo: URI or search string
       QString location = args[0];
+      if (navigateToGeoUri(location)) return;
       QRegularExpression re("^ *geo:(-?[\\d.]+),(-?[\\d.]+) *$");
       QRegularExpressionMatch match = re.match(location);
       bool parsed = false;

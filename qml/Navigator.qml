@@ -197,8 +197,15 @@ Item {
     }
 
     function findRoute(locations, options, traffic) {
-        if (routing) return;
+        // options.onResult(success, reason), if given, is called once with the
+        // outcome. It is taken out of options before they go to the router.
         if (!options) options = {};
+        var onResult = options.onResult || function () {};
+        delete options.onResult;
+        if (routing) {
+            onResult(false, "routing already in progress");
+            return;
+        }
         options.optimized = navigatorBase.optimized;
         var notifyId = "route";
         var loc = locations || navigatorBase.locations;
@@ -206,6 +213,7 @@ Item {
         if (loc.length >= 1 && !loc[0].origin) {
             if (!gps.coordinateValid) {
                 app.notification.flash(app.tr("Routing failed: current position not known"), notifyId);
+                onResult(false, "current position not known");
                 return;
             }
             var p = app.getPosition();
@@ -225,6 +233,7 @@ Item {
         var args = [loc,
                     options];
         py.call("poor.app.router.route", args, function(route) {
+            var success = false, reason = "no route found";
             if (Array.isArray(route) && route.length > 0)
                 // If the router returns multiple alternative routes,
                 // always route using the first one.
@@ -233,6 +242,7 @@ Item {
                 app.notification.flash(app.tr("Routing failed: %1").arg(route.message), notifyId);
                 if (options.voicePrompt) navigatorBase.prompt("std:routing failed");
                 rerouteConsecutiveErrors++;
+                reason = route.message;
             } else if (route && route.x && route.x.length > 0) {
                 app.notification.flash(navigatorBase.running ?
                                            (traffic ? app.tr("Traffic and route updated") : app.tr("New route found")) :
@@ -246,12 +256,15 @@ Item {
                     saveDestination();
                     saveLocations();
                 }
+                success = true;
+                reason = "";
             } else {
                 app.notification.flash(app.tr("Routing failed"), notifyId);
                 if (options.voicePrompt) navigatorBase.prompt("std:routing failed");
                 rerouteConsecutiveErrors++;
             }
             routing = false;
+            onResult(success, reason);
         });
     }
 

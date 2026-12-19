@@ -12,6 +12,7 @@ set(FLAVOR "kirigami" CACHE STRING "Platform to build support for. Supported pla
 option(APP_VARIANT_JOLLA_STORE "Set if compiling for Sailfish Jolla Store" OFF)
 set(PYTHON_EXE "auto" CACHE STRING "Set python3 executable. If set to 'auto', cmake will try to find it.")
 option(RUN_FROM_SOURCE "Run from source, this is mainly intended for easy development" OFF)
+option(GEO_URI_NAVIGATE "Route to every geo: coordinate URI, as if it carried navigate=true" OFF)
 option(USE_BUNDLED_GPXPY "Use a bundled version of GPXPY rather than a system-wide version" ON)
 option(USE_BUNDLED_GEOMAG "Use a bundled version of geomag rather than a system-wide version" ON)
 option(USE_BUNDLED_FLEXPOLYLINE "Use a bundled version of flexible-polyline rather than a system-wide version" ON)
@@ -129,6 +130,10 @@ endif()
 
 # s2
 find_package(s2 REQUIRED)
+
+if(GEO_URI_NAVIGATE)
+    add_compile_definitions(GEO_URI_NAVIGATE)
+endif()
 
 # handle request for running from source dir
 if(RUN_FROM_SOURCE)
