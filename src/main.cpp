@@ -182,7 +182,12 @@ int main(int argc, char *argv[])
 #endif
                                   );
   rootContext->setContextProperty("defaultFontProvider", DEFAULT_FONTPROVIDER);
-  rootContext->setContextProperty("dataDirectory", DATA_DIR);
+  // DATA_DIR is where the data was installed; on Ubuntu Touch that is
+  // inside the click and only reachable relative to it, which is what
+  // DEFAULT_DATA_PREFIX records ("./share/<app>/"). Elsewhere the two are
+  // the same path. Python's import path needs it absolute.
+  rootContext->setContextProperty("dataDirectory",
+                                  QDir(QStringLiteral(DEFAULT_DATA_PREFIX)).absolutePath());
 
   rootContext->setContextProperty("qtMajorVersion",
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
