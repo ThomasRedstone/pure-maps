@@ -1,9 +1,13 @@
 #ifndef NAVIGATORDBUSADAPTER_H
 #define NAVIGATORDBUSADAPTER_H
 
+#include <QByteArray>
 #include <QDBusAbstractAdaptor>
+#include <QHash>
 #include <QList>
 #include <QObject>
+#include <QSet>
+#include <QTimer>
 
 #include "config.h"
 #include "navigator.h"
@@ -93,9 +97,20 @@ signals:
 protected:
   void update();
 
+private slots:
+  // Private, so not exported over D-Bus
+  void onPropertyNotify();
+  void emitPropertiesChanged();
+
 private:
   Navigator *m{nullptr};
   bool       m_hasRoute{false};
+
+  // org.freedesktop.DBus.Properties.PropertiesChanged support: changes are
+  // collected per event-loop pass and sent as one signal
+  QHash<int, QByteArray> m_notifyToProperty;
+  QSet<QByteArray>       m_changedProperties;
+  QTimer                 m_propertiesTimer;
 };
 
 #endif // NAVIGATORDBUSADAPTER_H
