@@ -132,17 +132,50 @@ ApplicationWindowPL {
         }
 
         onNavigate: {
-            app.navigator.clearRoute();
-            app.navigator.findRoute([{"text": title || "",
-                                      "x": longitude, "y": latitude,
-                                      "destination": true, "final": true}],
-                                    {"save": true, "fitToView": true,
-                                     "onResult": function (success, reason) {
-                                         if (success && start) app.navigator.running = true;
-                                         Commander.reportRoute(success, reason);
-                                     }});
+            app.requestNavigate({"title": title, "latitude": latitude,
+                                 "longitude": longitude, "start": start});
             app.activate();
         }
+    }
+
+    // A Navigate request that arrives while a route is being planned (a
+    // geo: link that launched the app, a reroute, an earlier Navigate)
+    // waits for that planning to end and then runs. Only the latest request
+    // is kept, and only its outcome is reported: a superseded request's
+    // result is dropped, so a caller never takes an older route as theirs.
+    property var _navigatePending: null
+    property int _navigateSeq: 0
+
+    Connections {
+        target: app.navigator
+        onRoutingChanged: {
+            if (app.navigator.routing || !app._navigatePending) return;
+            // After the finishing findRoute has reported its own result.
+            Qt.callLater(app._navigateNext);
+        }
+    }
+
+    function requestNavigate(request) {
+        _navigateSeq++;
+        _navigatePending = request;
+        if (!app.navigator.routing) _navigateNext();
+    }
+
+    function _navigateNext() {
+        if (!_navigatePending || app.navigator.routing) return;
+        var request = _navigatePending;
+        var seq = _navigateSeq;
+        _navigatePending = null;
+        app.navigator.clearRoute();
+        app.navigator.findRoute([{"text": request.title || "",
+                                  "x": request.longitude, "y": request.latitude,
+                                  "destination": true, "final": true}],
+                                {"save": true, "fitToView": true,
+                                 "onResult": function (success, reason) {
+                                     if (seq !== app._navigateSeq) return;
+                                     if (success && request.start) app.navigator.running = true;
+                                     Commander.reportRoute(success, reason);
+                                 }});
     }
 
     Component.onDestruction: {
