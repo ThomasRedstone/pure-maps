@@ -65,7 +65,13 @@ void NavigatorDBusAdapter::update()
 
 void NavigatorDBusAdapter::Clear()
 {
-  m->clearRoute();
+  // QML clears the route and also empties the saved route, so that a
+  // cleared route does not come back on the next start. Without a QML
+  // handler (no app window yet) fall back to the navigator alone.
+  if (Commander::instance()->handlesClearRoute())
+    emit Commander::instance()->clearRoute();
+  else
+    m->clearRoute();
 }
 
 bool NavigatorDBusAdapter::Start()

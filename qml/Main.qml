@@ -131,6 +131,8 @@ ApplicationWindowPL {
             app.activate();
         }
 
+        onClearRoute: app.navigator.clearRoute()
+
         onNavigate: {
             app.requestNavigate({"title": title, "latitude": latitude,
                                  "longitude": longitude, "start": start});
@@ -155,14 +157,47 @@ ApplicationWindowPL {
         }
     }
 
+    // A Navigate request that arrives before the first position fix (a cold
+    // start) waits up to this long for one, then goes ahead and fails with
+    // "current position not known" if there is still none. It is kept short
+    // so a caller that waits for RouteReady/RouteFailed (linux-auto waits
+    // 15 s) still has time left for the routing itself.
+    property int navigateFixWaitMs: 10000
+
+    Timer {
+        id: navigateFixWait
+        interval: app.navigateFixWaitMs
+        repeat: false
+        onTriggered: app._navigateNext()
+    }
+
+    Connections {
+        target: gps
+        onCoordinateValidChanged: {
+            if (gps.coordinateValid && navigateFixWait.running) {
+                navigateFixWait.stop();
+                app._navigateNext();
+            }
+        }
+    }
+
     function requestNavigate(request) {
         _navigateSeq++;
         _navigatePending = request;
+        // A new request gets its own wait for a fix.
+        navigateFixWait.stop();
         if (!app.navigator.routing) _navigateNext();
     }
 
     function _navigateNext() {
         if (!_navigatePending || app.navigator.routing) return;
+        if (!gps.coordinateValid && !navigateFixWait.running &&
+                !_navigatePending.waitedForFix) {
+            _navigatePending.waitedForFix = true;
+            navigateFixWait.start();
+            return;
+        }
+        if (navigateFixWait.running) return;
         var request = _navigatePending;
         var seq = _navigateSeq;
         _navigatePending = null;
