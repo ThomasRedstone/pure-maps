@@ -87,7 +87,8 @@ Interface: `io.github.rinigus.PureMaps.navigator`
 
 Methods:
 
-* `Clear()` - stops navigation and removes current route
+* `Clear()` - stops navigation and removes current route, including
+  the saved copy, so a cleared route is not restored on the next start
 
 * `Start() -> Boolean` - start navigation and returns `true` if
   successful. If already started or has no route defined, will return

@@ -131,6 +131,8 @@ ApplicationWindowPL {
             app.activate();
         }
 
+        onClearRoute: app.navigator.clearRoute()
+
         onNavigate: {
             app.requestNavigate({"title": title, "latitude": latitude,
                                  "longitude": longitude, "start": start});

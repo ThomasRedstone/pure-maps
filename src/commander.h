@@ -27,12 +27,18 @@ signals:
   // The outcome comes back through reportRoute.
   void navigate(QString title, double latitude, double longitude, bool start);
 
+  // Clear the route as the Clear button does, saved route included.
+  void clearRoute();
+
   void routeReady();
   void routeFailed(QString reason);
 
 public:
   // Called from QML with the outcome of a navigate request.
   Q_INVOKABLE void reportRoute(bool success, QString reason);
+
+  // Whether anything (the QML app) handles clearRoute.
+  bool handlesClearRoute() const;
 
 public:
   static Commander* instance();

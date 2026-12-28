@@ -22,6 +22,11 @@ void Commander::reportRoute(bool success, QString reason)
   else emit routeFailed(reason);
 }
 
+bool Commander::handlesClearRoute() const
+{
+  return receivers(SIGNAL(clearRoute())) > 0;
+}
+
 Commander* Commander::instance()
 {
   if (!s_instance) s_instance = new Commander();
