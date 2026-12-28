@@ -202,15 +202,19 @@ ApplicationWindowPL {
         var seq = _navigateSeq;
         _navigatePending = null;
         app.navigator.clearRoute();
+        var options = {"save": true, "fitToView": true,
+                       "onResult": function (success, reason) {
+                           if (seq !== app._navigateSeq) return;
+                           if (success && request.start) app.navigator.running = true;
+                           Commander.reportRoute(success, reason);
+                       }};
+        // The car is often already moving when it asks (12 m/s on 28 Dec).
+        // Without a heading the router may start the route the wrong way, or
+        // on the other carriageway; reroutes already pass one.
+        if (gps.directionValid) options.heading = gps.direction;
         app.navigator.findRoute([{"text": request.title || "",
                                   "x": request.longitude, "y": request.latitude,
-                                  "destination": true, "final": true}],
-                                {"save": true, "fitToView": true,
-                                 "onResult": function (success, reason) {
-                                     if (seq !== app._navigateSeq) return;
-                                     if (success && request.start) app.navigator.running = true;
-                                     Commander.reportRoute(success, reason);
-                                 }});
+                                  "destination": true, "final": true}], options);
     }
 
     Component.onDestruction: {
